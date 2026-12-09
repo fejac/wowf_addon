@@ -1,0 +1,10 @@
+# Pravidla pro veřejný repozitář addonu (v hlavním repozitáři už sledované soubory neovlivní).
+# Friz Quadrata je komerční písmo a obrázky kapitol Kroniky jsou velké – obojí přidává server až do vydání.
+**/Fonts/FRIZQT__.ttf
+WowfCZ_Kronika/Art/*.blp
+# soubory z vydání, když si je pro zkoušku přikopíruješ
+VoiceData.lua
+*/VoiceData.lua
+__pycache__/
+.pytest_cache/
+*~

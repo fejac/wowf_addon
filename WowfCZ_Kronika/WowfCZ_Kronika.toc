@@ -1,0 +1,17 @@
+## Interface: 16001, 11509, 20505
+## Title: WoWF.cz – Kronika
+## Notes: Kronika tvého příběhu: shrnutí po každém questu, hlas vypravěče a deník (/kronika). Vyžaduje WoWF.cz (WowfCZ).
+## Author: WoWF.cz
+## Version: dev
+## Dependencies: WowfCZ
+## OptionalDeps: LibSharedMedia-3.0
+## SavedVariables: WowfCZ_KronikaDB
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+
+Fonts.lua
+Data\KronikaData.lua
+Art\Illustrations.lua
+Kronika.lua
+Holidays.lua
+Book.lua
+StoryMenu.lua

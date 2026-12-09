@@ -1,0 +1,25 @@
+# Testy addonů u každého pull requestu a změny ve veřejném repozitáři.
+# Jen pull_request (ne pull_request_target): kód z cizího forku běží bez tajemství a jen se čtením.
+name: Testy addonu
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-test.txt
+      - run: python -m pytest tests -q

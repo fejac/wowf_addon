@@ -1,0 +1,49 @@
+## Interface: 16001, 11509, 20505
+## Title: WoWF.cz
+## Notes: České překlady questů a NPC pro WoW: Forever. Nastavení: /wowf
+## Author: Fejac
+## Version: dev
+## X-Credits: vychází z addonu CzechTranslation (Majkl); tlačítko dabingu ve sledovači podle PrehrajQuest (Jan Čeněk, MIT)
+## SavedVariables: WowfCZ_DB, WowfCZ_IntroDB
+## OptionalDeps: DialogueUI, LibSharedMedia-3.0
+## IconTexture: Interface\GossipFrame\AvailableQuestIcon
+
+Fonts.lua
+Data\QuestData.lua
+Data\GreetingData.lua
+Data\SpellData.lua
+Data\UIData.lua
+Data\BookData.lua
+Data\ItemData.lua
+GreetingSounds.lua
+Voice.lua
+NarrationAPI.lua
+AudioFocus.lua
+VoicePlayer.lua
+WordCaption.lua
+DialoguePlayer.lua
+Gamepad.lua
+Core.lua
+Data\ReleaseNotice.lua
+ReleaseSignature.lua
+ReleaseNotices.lua
+QuestGreeting.lua
+QuestListFont.lua
+BilingualQuests.lua
+QuestObjectives.lua
+QuestTracker.lua
+QuestVoiceButton.lua
+QuestQueue.lua
+TrackerVoice.lua
+Spells.lua
+UIText.lua
+Items.lua
+NpcSpeech.lua
+VocalErrors.lua
+DialogueBookText.lua
+Books.lua
+DialogueUI.lua
+Intro.lua
+Onboarding.lua
+BugReport.lua
+BlockedActions.lua

@@ -1,0 +1,10 @@
+<!-- Klávesové zkratky kroniky (Key Bindings → AddOns → WoWF.cz – Kronika). Dají se přiřadit i tlačítku ovladače:
+     knížka příběhů je volné tlačítko na obrazovce a gamepad navigace hry ho nevybere. Názvy jsou v StoryMenu.lua. -->
+<Bindings>
+    <Binding name="WOWFCZ_KRONIKA_STORIES" header="WOWFCZ_KRONIKA" category="ADDONS">
+        if WowfCZKronika and WowfCZKronika.ToggleStoryMenu then WowfCZKronika.ToggleStoryMenu("binding") end
+    </Binding>
+    <Binding name="WOWFCZ_KRONIKA_JOURNAL" category="ADDONS">
+        if WowfCZKronika and WowfCZKronika.Toggle then WowfCZKronika.Toggle() end
+    </Binding>
+</Bindings>

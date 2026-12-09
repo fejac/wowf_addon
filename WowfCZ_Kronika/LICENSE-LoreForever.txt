@@ -1,0 +1,27 @@
+Warcraft Wiki and Lore Forever – world lore
+
+Short Czech entries with a Lore Forever URL in their source credits are
+adaptations of Lore Forever by Mike Liu and contributors, which in turn adapts articles
+from the Warcraft Wiki. The Czech adaptations condense and translate the
+original material and are licensed under Creative Commons Attribution-ShareAlike
+4.0 International (CC BY-SA 4.0).
+
+Entries with the language tag “enUS” in KronikaData.lua reproduce the public
+lore passages from the same project under CC BY-SA 4.0. The selection uses
+the source project's spoiler-safe summaries and omits gated passages.
+Attributions prefixed “Wowpedia:” refer to the original articles on Wowpedia.
+
+Lore Forever: https://github.com/mliudev/LoreForever
+Source revision: 7fcddf294d5e49424c8730b8e5904f71bdbbe3f2
+Source terms: https://github.com/mliudev/LoreForever/blob/7fcddf294d5e49424c8730b8e5904f71bdbbe3f2/LICENSE
+Adaptation license: https://creativecommons.org/licenses/by-sa/4.0/
+Warcraft Wiki: https://warcraft.wiki.gg/wiki/Warcraft_Wiki
+
+Each Lore Forever entry contains the original file URL and its source
+credits in the bundled KronikaData.lua. Credits identify Warcraft Wiki, Wowpedia,
+or in-game quest text as provided by the source project. The other Czech legends
+are adapted from Warcraft Wiki articles under CC BY-SA. Their article titles
+are listed in the legend records in KronikaData.lua.
+
+Lore Forever audio and artwork are not included. World of Warcraft names and
+trademarks belong to Blizzard Entertainment.

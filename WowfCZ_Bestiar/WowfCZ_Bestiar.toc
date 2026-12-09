@@ -1,0 +1,22 @@
+## Interface: 16001, 11509, 20505
+## Title: WoWF.cz – Bestiář
+## Notes: Bestiář tvorů, které jsi ulovil: karty druhů, poznatky kronikáře, varianty, kořist z vlastní zkušenosti; nové druhy poznáš v tooltipu a na jmenovkách (/bestiar).
+## Author: WoWF.cz
+## Version: dev
+## OptionalDeps: WowfCZ, WowfCZ_Kronika, LibSharedMedia-3.0
+## SavedVariables: WowfCZ_BestiarDB
+## IconTexture: Interface\AddOns\WowfCZ_Bestiar\Art\wolf_launcher.tga
+
+Fonts.lua
+Data\BestiarData.lua
+Data\PetAbilities.lua
+Probe.lua
+Tracker.lua
+Settings.lua
+View.lua
+Standalone.lua
+Options.lua
+Launcher.lua
+Toast.lua
+World.lua
+Photo.lua
