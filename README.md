@@ -30,6 +30,9 @@ zavře s poděkováním. Na GitHubu pak PR ukazuje stav „Closed“, ne „Merg
 
 ## Licence
 
-Viz [LICENSE](LICENSE). Části převzaté od jiných autorů mají vlastní licence vedle sebe
+Kód addonů je pod licencí MIT, viz [LICENSE](LICENSE). Výjimkou jsou data: soubory ve složkách `Data/` a data,
+která do vydání přidává server (překlady questů, NPC, knih, předmětů, kouzel a rozhraní, texty Kroniky
+a Bestiáře, dabing). Jsou tu jen kvůli sestavení a testování addonů a dál se smějí šířit jen beze změny jako
+součást addonů WoWF.cz. Části převzaté od jiných autorů mají vlastní licence vedle sebe
 (`WowfCZ_Kronika/LICENSE-LoreForever.txt`, `WowfCZ_Bestiar/Data/ForeverHunterPets/LICENSE`,
 `*/Fonts/LICENSE-Liberation.txt`).

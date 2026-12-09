@@ -1,0 +1,58 @@
+WoWF.cz addons
+==============
+
+The code in this repository is licensed under the MIT License below. The data files described
+in "Exception: data files" are not covered by the MIT License.
+
+MIT License
+
+Copyright (c) 2026 Fejac and WoWF.cz contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Exception: data files
+
+The MIT License above does not apply to the files in the Data folders of the addons
+(WowfCZ/Data/, WowfCZ_Kronika/Data/, WowfCZ_Bestiar/Data/), nor to data of the same kind
+that the WoWF.cz server adds to released addon packages: translations of quests, NPC
+dialogue, books, items, spells and the user interface, Chronicle and Bestiary texts, and
+voice-over recordings with their data.
+
+These files contain translations of World of Warcraft texts, which belong to Blizzard
+Entertainment, Inc., together with the translation and voice-over work of the WoWF.cz
+project. They are included only so that the addons can be built, run and tested. You may
+use them to play the game with the WoWF.cz addons and to develop and test contributions
+to this repository, and you may redistribute them only unmodified, as part of the WoWF.cz
+addons. Any other use, including publishing them in another addon or as a separate data
+set, requires prior written permission from Fejac (WoWF.cz).
+
+Parts with their own license keep that license, also inside a Data folder:
+
+- WowfCZ_Bestiar/Data/ForeverHunterPets/ and WowfCZ_Bestiar/Data/PetAbilities.lua, which
+  is generated from it: MIT License, Copyright (c) 2026 Elmar Höfinghoff, see
+  WowfCZ_Bestiar/Data/ForeverHunterPets/LICENSE and NOTICE.md.
+- Chronicle entries adapted from Lore Forever and the Warcraft Wiki: Creative Commons
+  Attribution-ShareAlike 4.0, see WowfCZ_Kronika/LICENSE-LoreForever.txt.
+- Liberation fonts: SIL Open Font License, see */Fonts/LICENSE-Liberation.txt.
+
+World of Warcraft, Warcraft and Blizzard Entertainment are trademarks or registered
+trademarks of Blizzard Entertainment, Inc. WoWF.cz is a fan project and is not affiliated
+with, endorsed by or sponsored by Blizzard Entertainment.

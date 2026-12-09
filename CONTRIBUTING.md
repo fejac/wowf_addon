@@ -50,5 +50,5 @@ i u každého pull requestu.
   snímek obrazovky).
 - Pull request se neslučuje tlačítkem Merge: správce ho převezme do hlavního repozitáře (zůstaneš uvedený jako
   spoluautor commitu) a zavře ho s odkazem. Proč to tak je, popisuje [README](README.md#jak-tenhle-repozitář-vzniká).
-- Odesláním pull requestu souhlasíš, že tvůj příspěvek se může šířit pod licencí tohoto repozitáře
-  ([LICENSE](LICENSE)) jako součást addonů WoWF.cz.
+- Odesláním pull requestu souhlasíš, že tvůj příspěvek se může šířit pod licencí MIT ([LICENSE](LICENSE))
+  jako součást addonů WoWF.cz.
