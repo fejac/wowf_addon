@@ -41,5 +41,30 @@ class StudioCaptionTests(unittest.TestCase):
         self.assertEqual(self.lua.globals().shown, "Forsaken potřebují pomoc.")
 
 
+    def test_quest_text_that_is_one_narrator_note_has_subtitles(self):
+        # Maps and Runes: celý popis je poznámka v <…>, čte ho vypravěč; export titulků z ní nechá prázdný řetězec
+        core = (ROOT / "Core.lua").read_text(encoding="utf-8")
+        start = core.index("local function Trim(s)")
+        self.lua.execute("ns = {}")
+        self.lua.execute(core[start:core.index("local function ExpandVariables", start)] + "\nSubtitle = ns.SubtitleText")
+        subtitle = self.lua.globals().Subtitle
+        self.assertEqual(subtitle("<Rychle vyndáš přívěsek z bedny.>"), "Rychle vyndáš přívěsek z bedny.")
+        self.assertEqual(subtitle("<Thrall se zachmuří.> Tak.\n\n<Odejde.>"), "Tak.")
+
+        self.lua.execute('''
+            WowfCZ_VoiceCaptions["478-accept"] = ""
+            V.TextFor = function() return "Rychle vyndáš přívěsek z bedny." end
+            info = { clip="478-accept", questID=478, part="accept" }
+        ''')
+        source = (ROOT / "DialoguePlayer.lua").read_text(encoding="utf-8")
+        body = source.split("local function TextOf(info)", 1)[1].split("local function Current()", 1)[0]
+        self.lua.execute("function TextOf(info)" + body)
+        self.assertEqual(self.lua.eval("(TextOf(info))"), "Rychle vyndáš přívěsek z bedny.")
+        source = (ROOT / "VoicePlayer.lua").read_text(encoding="utf-8")
+        body = source.split("    local caption=clip and WowfCZ_VoiceCaptions", 1)[1].split("    P.timed=false", 1)[0]
+        self.lua.execute('f={subsText={SetText=function(_,value) shown=value end}}; source=info; clip=info.clip')
+        self.lua.execute("local caption=clip and WowfCZ_VoiceCaptions" + body)
+        self.assertEqual(self.lua.globals().shown, "Rychle vyndáš přívěsek z bedny.")
+
 if __name__ == "__main__":
     unittest.main()

@@ -44,6 +44,7 @@ local function Button(parent, label, width, callback)
 end
 local function TextOf(info)
     local caption = info and info.clip and WowfCZ_VoiceCaptions and WowfCZ_VoiceCaptions[info.clip]
+    if caption == "" then caption = nil end -- export maže poznámky v <…>; celá poznámka = prázdný titulek
     local text = caption or (info and (info.text or (info.questID and V.TextFor and V.TextFor(info.questID, info.part))))
     return (text or "Pro tuto nahrávku není text k dispozici."):gsub("%$[Bb]", "\n\n"):gsub("<[^>]+>", "")
 end

@@ -304,6 +304,7 @@ local function SetSubtitles(info, force)
     P.captionEnabled,P.captionFont,P.captionSize=enabled,path,size
     P.captionDuration=source and source.length or 0
     local caption=clip and WowfCZ_VoiceCaptions and WowfCZ_VoiceCaptions[clip]
+    if caption=="" then caption=nil end -- export maže poznámky v <…>; celá poznámka = prázdný titulek
     local text=caption or (source and (source.text or (source.questID and Voice.TextFor and Voice.TextFor(source.questID,source.part))))
     f.subsText:SetText(text and text~="" and text or "|cff6a5a40Text k této nahrávce v překladech není.|r")
     P.timed=false

@@ -274,6 +274,15 @@ local function Trim(s)
     return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+-- Text do titulků: poznámky vypravěče v řeči postavy ("<Thrall se zachmuří.>") vynechá jako export titulků. Je-li
+-- poznámka celý text (popis bedny nebo cedule), čte ho vypravěč a titulky ho ukážou bez závorek.
+-- V ns, ne jako local: hlavní blok Core.lua je na limitu 200 lokálních proměnných.
+function ns.SubtitleText(text)
+    local said = text:gsub("<[^<>\n]*>[ \t]*", "")
+    if not said:find("%S") then said = text:gsub("<([^<>\n]*)>", "%1") end
+    return Trim((said:gsub("[ \t]+\n", "\n"):gsub("\n\n\n+", "\n\n")))
+end
+
 local function ExpandVariables(text)
     if not text or text == "" then return text end
     if not playerName then InitPlayerInfo() end
@@ -2168,9 +2177,7 @@ if WowfCZVoice then
         local data = GetTranslation(questID)
         local text = data and PART_FIELD[part] and Field(data[PART_FIELD[part]])
         if not text then return nil end
-        -- Poznámky vypravěče ("<Thrall se zachmuří.>") se nenamlouvají, v titulcích je nechceme
-        text = text:gsub("<[^<>\n]*>[ \t]*", ""):gsub("[ \t]+\n", "\n"):gsub("\n\n\n+", "\n\n")
-        return Trim(text)
+        return ns.SubtitleText(text)
     end
 end
 
