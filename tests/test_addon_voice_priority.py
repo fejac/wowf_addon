@@ -589,7 +589,8 @@ class VoicePriorityTests(unittest.TestCase):
 
     def test_chronicle_uses_player_without_card_even_with_old_popup_setting(self):
         self.lua.execute('''
-            WowfCZ_KronikaDB = { opts = { popup = true, readSummaries = true } }
+            -- horní upozornění (alert) je samostatná volba; tady jde jen o starou kartičku (popup)
+            WowfCZ_KronikaDB = { opts = { popup = true, readSummaries = true, alert = false } }
             WowfCZ_KronikaData = { quests = { [1] = { 'Summary', 'Title', 1411 } } }
             SlashCmdList = {}
         ''')

@@ -425,6 +425,21 @@ function W.Active() return pending or (frame ~= nil and frame:IsShown()) or fals
 ns.slash.pruvodce = W.Open
 ns.slash.guide = W.Open
 
+-- Průvodce má po přihlášení přednost: novinky (ReleaseNotices.lua) i ohlášení Kroniky čekají, dokud
+-- se neotevře a nezavře, i na dotaz na /reload po uložení. Před prvním otevřením (4 s po vstupu do světa)
+-- se počítá, že se otevře, když ho hráč v této verzi ještě nedokončil.
+function W.Waiting()
+    if pending or (frame and frame:IsShown()) then return true end
+    if not ready and type(WowfCZ_DB) == "table" and (WowfCZ_DB.onboardingVersion or 0) < VERSION then return true end
+    return StaticPopup_Visible and StaticPopup_Visible("WOWFCZ_ONBOARDING_RELOAD") and true or false
+end
+
+-- Pro Kroniku (WowfCZ_Kronika): svítí, nebo se po přihlášení chystá průvodce či novinky? Pak ohlášení počkají.
+WowfCZ = WowfCZ or {}
+function WowfCZ.StartupBusy()
+    return W.Waiting() or (ns.ReleaseNoticeWaiting and ns.ReleaseNoticeWaiting()) or false
+end
+
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "CINEMATIC_START", "CINEMATIC_STOP", "PLAY_MOVIE", "STOP_MOVIE" }) do
     events:RegisterEvent(event)

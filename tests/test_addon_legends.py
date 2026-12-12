@@ -533,8 +533,8 @@ class AddonLegendTests(unittest.TestCase):
             K.QuestAccepted(10)
             assert(char().legends[51367]==123 and char().unreadLegends[51367])
             assert(said[#said]:find('War of the Three Hammers',1,true)) -- v oznámení původní název
-            local notice=WowfCZ_KronikaNotice
-            assert(notice and notice.text.text:find('War of the Three Hammers',1,true))
+            local notice=WowfCZ_KronikaAlert -- upozornění nahoře (dřív malé oznámení)
+            assert(notice and notice.shown and notice.name.text:find('War of the Three Hammers',1,true))
             local count=#said
             K.QuestAccepted(10); npcGuid='Creature-0-1-2-3-9019-0000'; K.LegendNpc()
             assert(#said==count) -- už odemčená
@@ -578,7 +578,7 @@ class AddonLegendTests(unittest.TestCase):
             f.libraryTabs[1].scripts.OnClick()
             assert(not B.legends and f.filters[1].shown)
             f.libraryTabs[3].scripts.OnClick()
-            assert(B.legends and f.stats.text=='2 odemčených legend z 2')
+            assert(B.legends and f.stats.text=='Příběhy světa: 2 · legendy 2 z 2', f.stats.text)
             K.MarkAllRead()
             assert(K.UnreadCount()==0)
         ''')
@@ -656,6 +656,48 @@ class AddonLegendTests(unittest.TestCase):
             assert(not f.meta.text:find('Lore Forever',1,true))
         ''')
 
+    def test_places_list_heard_subzones_and_dungeons(self):
+        self.lua.execute('''
+            local D=WowfCZ_KronikaData
+            D.loreForever={entries={}, notes={}, kinds={}, item={}, npc={}, map={}, zones={}, dungeons={}, places={}, topics={}}
+            D.subzoneIntros[100389]={0,'','Ragefire Chasm','Úvod dungeonu'}
+            D.subzoneIntros[400]={1411,'Razor Hill','Razor Hill',''} -- bez úvodu: mezi místa nepatří
+            K.QuestAccepted(10) -- jedna legenda (Příběhy světa)
+            K.Open({legends=true})
+            local B=K.Book
+            local f=B.frame
+            f.legendCategories[3].scripts.OnClick()
+            assert(B.legendCategory=='place' and not B.rows[1].shown and f.empty.shown)
+            assert(f.empty.text:find('úvod podoblasti nebo dungeonu',1,true))
+            assert(f.stats.text=='Místa: 0 · celkem odemčeno 1', f.stats.text)
+            -- slyšené úvody: dungeon později, podoblast dřív (ta ještě nepřečtená), místo bez úvodu ne
+            char().subzones={[363]=500,[100389]=700,[400]=800}
+            char().unreadSubzones={[363]=true}
+            B.FillList()
+            assert(B.rows[1].record.label=='Nepřečtené' and B.rows[2].record.place==363 and B.rows[2].unread.shown)
+            assert(B.rows[2].zoneMeta.text=='Durotar' and B.rows[2].label.text=='Údolí zkoušek')
+            assert(B.rows[3].record.label=='Přečtené' and B.rows[4].record.place==100389)
+            assert(B.rows[4].zoneMeta.text=='Dungeon' and not (B.rows[5] and B.rows[5].shown))
+            assert(f.stats.text=='Místa: 2 · celkem odemčeno 3', f.stats.text)
+            -- výchozí výběr: naposledy slyšené přečtené místo
+            B.PickDefaults(); B.ShowChapter()
+            assert(B.place==100389 and f.kicker.text=='Dungeony Azerothu' and f.heading.text=='Ragefire Chasm')
+            assert(f.meta.text=='Dungeon' and B.sections[1].body.text=='Úvod dungeonu')
+            assert(f.play.shown and f.play.clips[1]=='a100389-intro')
+            B.rows[2].scripts.OnClick()
+            assert(B.place==363 and not B.legend and f.kicker.text=='Místa Azerothu' and f.heading.text=='Údolí zkoušek')
+            assert(f.meta.text=='Durotar' and B.sections[1].title.text=='O místě' and B.sections[1].body.text=='Úvod podoblasti')
+            assert(not char().unreadSubzones[363] and B.rows[1].record.label=='Přečtené')
+            -- hledá v názvu i lokaci
+            f.search:SetText('durotar')
+            assert(B.rows[2].record.place==363 and not B.rows[3].shown)
+            f.search:SetText('')
+            -- jiná kategorie: místo se odvybere (nepřečtená legenda se sama nevybere)
+            f.legendCategories[4].scripts.OnClick()
+            assert(not B.place and not B.legend and f.kicker.text=='Legendy Azerothu')
+            assert(f.stats.text=='Příběhy světa: 1 · celkem odemčeno 3', f.stats.text)
+        ''')
+
     def test_zone_alone_unlocks_nothing_and_legends_come_one_at_a_time(self):
         self.lua.execute('''
             now=1000
@@ -668,9 +710,9 @@ class AddonLegendTests(unittest.TestCase):
             K.QuestAccepted(10) -- quest zmiňuje dvě legendy naráz: jedna hned, druhá počká
             assert(char().legends[700] and not char().legends[51367] and char().pendingLegends[51367])
             assert(#said==1 and said[1]:find('nová legenda v kronice',1,true) and said[1]:find('Darkspear tribe',1,true))
-            -- malé oznámení: kliknutím otevře legendu v kronice
-            local notice=WowfCZ_KronikaNotice
-            assert(notice.text.text:find('Darkspear tribe',1,true) and notice.height==30)
+            -- upozornění nahoře: kliknutím otevře legendu v kronice
+            local notice=WowfCZ_KronikaAlert
+            assert(notice.shown and notice.title.text=='Nová legenda v kronice' and notice.name.text:find('Darkspear tribe',1,true))
             notice.scripts.OnClick(notice)
             assert(K.Book.legends and K.Book.legend==700 and not notice.shown)
             -- další zážitek před uplynutím odstupu nic nepřidá, po něm přijde legenda z fronty
@@ -682,10 +724,6 @@ class AddonLegendTests(unittest.TestCase):
             -- místo, o kterém legenda je, nečeká na odstup
             subzone='Thorium Point'; now=1302; K.CheckZone()
             assert(char().legends[600]==1302)
-            -- přetažením se přesune a pozice se pamatuje
-            notice.point={'TOPLEFT',UIParent,'BOTTOMLEFT',40,500}
-            notice.scripts.OnDragStop(notice)
-            assert(WowfCZ_KronikaDB.opts.notice.pos[1]=='TOPLEFT' and WowfCZ_KronikaDB.opts.notice.pos[4]==500)
         ''')
 
     def test_history_chapters_open_with_their_legends(self):

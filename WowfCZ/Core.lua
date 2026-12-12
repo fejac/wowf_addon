@@ -1858,6 +1858,9 @@ local function GossipWantCz(settingCz)
     if not showOriginal then return settingCz end
     return not (NpcTextCz() or NpcOptionsCz())
 end
+-- Volby rozhovoru pro cizí okna (DialogueUI): překlad volby a zda ho teď chceme
+ns.OptionTranslation = OptionTranslation
+ns.GossipOptionsCz = function() return GossipWantCz(NpcOptionsCz()) end
 
 local function TranslateGreetingOnQuestFrame()
     if not GossipWantCz(NpcTextCz()) then return end

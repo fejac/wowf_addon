@@ -113,6 +113,25 @@ class AddonHolidayTests(unittest.TestCase):
             assert(K.HolidayText(141, 'announce') == 'Ohlášení' and K.HolidayText(141, 'activities') == 'Co tě čeká')
         ''')
 
+    def test_announcement_waits_for_guide_and_news_of_wowfcz(self):
+        self.lua.execute('''
+            busy = true
+            WowfCZ = { StartupBusy = function() return busy end }
+            K.CheckHolidays()
+            assert(#played == 0 and WowfCZ_KronikaDB.holidaysHeard[374]) -- zapsáno, ohlášení počká
+            runTimers(); runTimers()
+            assert(#played == 0)
+            busy = false
+            runTimers()
+            assert(#played == 0) -- po zavření oken ještě chvíli klid
+            runTimers()
+            assert(#played == 1 and played[1] == 'e374-announce' and #timers == 0)
+            -- bez oken WowfCZ jde ohlášení hned
+            at(2026, 12, 20)
+            K.CheckHolidays()
+            assert(#played == 2 and played[2] == 'e141-announce')
+        ''')
+
     def test_book_tab_lists_holidays_and_shows_their_page(self):
         self.lua.execute('''
             assert(K.HolidayUnread(374) and not K.HolidayUnread(141))

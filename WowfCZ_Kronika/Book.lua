@@ -10,6 +10,13 @@ local INK, RED, META, GOLD = { .13,.085,.035 }, { .26,.045,.018 }, { .30,.23,.14
 local TAB_WIDTH, TAB_STEP = 106, 113
 local LEGEND_CATEGORIES = { {"npc","Postavy",83,86}, {"item","Předměty",172,98},
     {"place","Místa",273,63}, {"topic","Příběhy světa",339,126} }
+-- Prázdná kategorie: jak se do ní co dostane
+local LEGEND_EMPTY = {
+    npc = "Zatím tu nemáš žádné postavy. Zapíší se sem, až potkáš někoho, o kom kronika vypráví.",
+    item = "Zatím tu nemáš žádné předměty. Zapíší se sem, až získáš předmět, o kterém kronika ví.",
+    place = "Zatím tu nemáš žádná místa. Zapíší se sem, až uslyšíš úvod podoblasti nebo dungeonu.",
+    topic = "Zatím tu nemáš žádné příběhy světa. Odkrývají se v úkolech, rozhovorech a na místech, kam se vydáš.",
+}
 local ROMAN = { "I.", "II.", "III.", "IV.", "V.", "VI." }
 
 local function Text(parent, size, color, width)
@@ -239,8 +246,23 @@ function B.FillList()
         for _,legend in ipairs(K.LegendEntries()) do
             if Matches(legend.id,legend.czech,legend.title) then
                 local list=legend.unread and unread or read
-                list[#list+1]={legend=legend.id,label=legend.title}
+                list[#list+1]={legend=legend.id,label=legend.title,t=legend.t}
             end
+        end
+        if B.legendCategory=="place" then
+            -- Místa: podoblasti a dungeony, jejichž úvod postava slyšela, mezi poznatky o místech podle času
+            for _,place in ipairs(K.PlaceEntries()) do
+                local where=place.dungeon and "Dungeon" or K.ZoneName(place.zone)
+                if query=="" or place.title:lower():find(query,1,true) or where:lower():find(query,1,true) then
+                    local list=place.unread and unread or read
+                    list[#list+1]={place=place.id,label=place.title,where=where,unread=place.unread,t=place.t}
+                end
+            end
+            local function Newest(a,b)
+                if (a.t or 0)~=(b.t or 0) then return (a.t or 0)>(b.t or 0) end
+                return a.label:lower()<b.label:lower()
+            end
+            table.sort(unread,Newest); table.sort(read,Newest)
         end
         for _,list in pairs(K.LoreContext()) do
             for _,id in ipairs(list) do
@@ -305,11 +327,12 @@ function B.FillList()
         local r = B.rows[i] or Row(f.navChild,i); B.rows[i] = r
         r.record = rec
         r.unread:SetShown(rec.unread and true or false)
-        local rowH=(rec.zone or rec.holiday) and 58 or rec.quest and 38 or 49
+        local rowH=(rec.zone or rec.holiday or rec.place) and 58 or rec.quest and 38 or 49
         if rec.zone and i>1 then rowY=rowY+12 end
         r:ClearAllPoints(); Place(r,0,rowY,404,rowH); rowY=rowY+rowH
         local head = rec.zone or rec.letter or rec.legendGroup
         local selected = (rec.book and B.libraryBook==rec.book) or (rec.legend and B.legend==rec.legend)
+            or (rec.place and B.place==rec.place)
             or (rec.holiday and B.holiday==rec.holiday)
             or (rec.history and B.history==rec.history) or (rec.zone and B.zone==rec.zone) or (not B.zone and rec.chapter and B.chapter == rec.chapter and
             ((rec.quest and B.quest == rec.quest) or (not rec.quest and not B.quest)))
@@ -326,7 +349,7 @@ function B.FillList()
         local labelX=rec.zone and 64 or rec.quest and 100 or rec.chapter and 69 or head and 72 or 49
         local labelRight=(rec.unread or rec.chapter and not rec.quest) and 320 or 365
         Fit(r.label,head and 23 or rec.quest and 19 or 21,labelRight-labelX)
-        r.label:ClearAllPoints(); r.label:SetPoint("LEFT",labelX,(rec.zone or rec.holiday) and 10 or 0)
+        r.label:ClearAllPoints(); r.label:SetPoint("LEFT",labelX,(rec.zone or rec.holiday or rec.place) and 10 or 0)
         r.icon:SetTexture(ART..(head and "zone" or rec.locked and "locked" or rec.holiday and (rec.active and "current" or "quest") or rec.quest and
             (rec.complete and "done" or rec.active and "current" or "locked") or "quest")..".tga")
         r.icon:ClearAllPoints(); r.icon:SetPoint("LEFT",rec.quest and 70 or rec.chapter and 39 or 8,0)
@@ -335,9 +358,10 @@ function B.FillList()
         r.icon:SetAlpha(rec.zone and .75 or rec.chapter and not rec.quest and .65 or 1)
         r.count:SetText("")
         r.complete:Hide()
-        r.zoneMeta:SetShown(rec.zone~=nil or rec.holiday~=nil)
-        r.zoneMeta:ClearAllPoints(); r.zoneMeta:SetPoint("TOPLEFT",rec.holiday and labelX or 64,-33)
+        r.zoneMeta:SetShown(rec.zone~=nil or rec.holiday~=nil or rec.place~=nil)
+        r.zoneMeta:ClearAllPoints(); r.zoneMeta:SetPoint("TOPLEFT",(rec.holiday or rec.place) and labelX or 64,-33)
         if rec.holiday then r.zoneMeta:SetText(rec.when or "") end
+        if rec.place then r.zoneMeta:SetText(rec.where or "") end
         if rec.zone then
             local n=rec.chapterCount
             r.zoneMeta:SetText(n==0 and "Zatím bez kapitol" or n..(n==1 and " kapitola" or n<5 and " kapitoly" or " kapitol"))
@@ -366,9 +390,10 @@ function B.FillList()
             if rec.book then B.libraryBook=rec.book; B.ShowChapter(); B.FillList(); return end
             if rec.legend then
                 if rec.available and not K.SaveWorldNote(rec.legend) then B.FillList(); return end
-                B.legend,B.history=rec.legend,nil
+                B.legend,B.history,B.place=rec.legend,nil,nil
                 B.ShowChapter(); B.FillList(); return
             end
+            if rec.place then B.place,B.legend=rec.place,nil; B.ShowChapter(); B.FillList(); return end
             if rec.key and (rec.letter or rec.legendGroup) then
                 B.closed[rec.key]=not Closed(rec.key)
                 B.FillList(); return
@@ -402,14 +427,22 @@ function B.FillList()
         or ("%d příběhů · %d oblastí"):format(total,#visibleEntries))
     if B.library then f.stats:SetText(#records.." nalezených knih") end
     if B.legends then
+        -- vybraná kategorie a vše odemčené (legendy a slyšená místa)
         local data=WowfCZ_KronikaData or {}
-        local visible=#K.LegendEntries()
+        local entries,places=K.LegendEntries(),K.PlaceEntries()
+        local here=B.legendCategory=="place" and #places or 0
+        for _,legend in ipairs(entries) do
+            if K.LegendCategory(legend.id)==B.legendCategory then here=here+1 end
+        end
+        local label=LEGEND_CATEGORIES[1][2]
+        for _,cat in ipairs(LEGEND_CATEGORIES) do if cat[1]==B.legendCategory then label=cat[2] end end
+        local visible=#entries+#places
         if data.loreForever then
-            f.stats:SetText(("%d odemčených legend"):format(visible))
+            f.stats:SetText(("%s: %d · celkem odemčeno %d"):format(label,here,visible))
         else
             local all=0
             for _ in pairs(data.legends or {}) do all=all+1 end
-            f.stats:SetText(("%d odemčených legend z %d"):format(visible,all))
+            f.stats:SetText(("%s: %d · legendy %d z %d"):format(label,here,#entries,all))
         end
     end
     if B.svatky then
@@ -443,7 +476,8 @@ function B.FillList()
     for _,button in ipairs(f.libraryTabs or {}) do BookmarkState(button,false) end
     f.markAllRead:SetShown(not special)
     f.empty:SetText(B.library and "Zatím zde nejsou žádné nalezené knihy. Otevři knihu ve světě a její stránky se zde uloží."
-        or B.legends and (B.query~="" and "V této kategorii se nic nenašlo." or "V této kategorii zatím nic nemáš.")
+        or B.legends and (B.query~="" and "V této kategorii se nic nenašlo." or LEGEND_EMPTY[B.legendCategory]
+            or "V této kategorii zatím nic nemáš.")
         or B.dejiny and "Dějiny Azerothu zatím nemají žádné kapitoly."
         or B.svatky and (B.query~="" and "Žádný svátek neodpovídá hledání." or "Kronika zatím nemá žádné svátky.")
         or deferred and "Zatím nemáš žádné odložené kapitoly."
@@ -531,7 +565,7 @@ function B.ShowChapter()
     if B.library then B.ShowLibraryBook(); return end
     if B.svatky then B.ShowHoliday(); return end
     if B.dejiny then B.ShowHistory(); return end
-    if B.legends then B.ShowLegend(); return end
+    if B.legends then if B.place then B.ShowPlace() else B.ShowLegend() end; return end
     if B.zone then B.ShowZone(); return end
     if B.chapter and not (K.ChapterDeferred(B.chapter) or K.ChapterStarted(B.chapter)) then
         B.chapter,B.quest=nil,nil
@@ -838,6 +872,41 @@ local function LegendSource(legend)
                 or article:match("^Classic quest text: ")) then return "Warcraft Wiki" end
     end
     return ""
+end
+
+-- Místo v Legendách (Místa): úvod podoblasti nebo dungeonu, který postava slyšela
+function B.ShowPlace()
+    local f=B.frame
+    local place=K.PlaceHeard(B.place) and K.Place(B.place)
+    for _,n in pairs(B.nodes) do n:Hide() end
+    for _,s in pairs(B.sections) do s.replay:Hide(); s:Hide() end
+    f.timeline:Hide(); f.illustration:Hide(); f.card:Hide(); f.play:Hide(); f.playAll:Hide()
+    f.bodyRule:Hide(); f.intro:SetText(""); f.body:SetText("")
+    f.story:ClearAllPoints(); Place(f.story,577,230,884,706); f.story:SetVerticalScroll(0)
+    local dungeon=K.IsDungeonPlace(B.place)
+    f.kicker:SetText(dungeon and "Dungeony Azerothu" or "Místa Azerothu")
+    f.heading:SetText(place and K.PlaceName(B.place) or "Místa"); Fit(f.heading,51,828)
+    f.meta:SetFont(FONT,18,""); f.meta:SetTextColor(unpack(META))
+    f.pageNumber:SetText("")
+    if not place then
+        f.meta:SetText("Vyber místo v obsahu kroniky.")
+        f.foot:SetText(""); f.storyChild:SetHeight(1)
+        return
+    end
+    K.MarkRead({subzone=B.place})
+    local clip=K.SubzoneClip(B.place)
+    f.meta:SetText((dungeon and "Dungeon" or K.ZoneName(place[1]))..(clip and "" or " · nahrávka vypravěče zatím není"))
+    Fit(f.meta,18,590)
+    f.foot:SetText("Úvod místa z tvé cesty")
+    local s=B.sections[1] or Section(f.storyChild,1); B.sections[1]=s
+    s:ClearAllPoints(); s:SetPoint("TOPLEFT",0,0)
+    s.title:SetText(dungeon and "O dungeonu" or "O místě"); s.date:SetText(""); s.rule:Hide()
+    s.body:SetText(Expand(place[4]))
+    local height=40+math.max(24,s.body:GetStringHeight() or 24)+22
+    s:SetHeight(height); s:Show()
+    f.play.clips=clip and {clip} or {}; f.play.playTitle=K.PlaceName(B.place)
+    f.play.label:SetText("Přehrát místo"); f.play:SetShown(clip~=nil)
+    f.storyChild:SetHeight(height)
 end
 
 function B.ShowLegend()
@@ -1270,10 +1339,18 @@ end
 
 -- Při přepnutí kategorie zobraz jen už přečtenou legendu, aby výběr kategorie neoznačil nový záznam.
 function B.PickDefaults()
-    if B.legends and (not K.LegendUnlocked(B.legend) or K.LegendCategory(B.legend)~=B.legendCategory) then
+    if B.legends and B.place and not (B.legendCategory=="place" and K.PlaceHeard(B.place)) then B.place=nil end
+    if B.legends and B.place then
+        B.legend=nil
+    elseif B.legends and (not K.LegendUnlocked(B.legend) or K.LegendCategory(B.legend)~=B.legendCategory) then
         B.legend=nil
         for _,entry in ipairs(K.LegendEntries()) do
             if not entry.unread and K.LegendCategory(entry.id)==B.legendCategory then B.legend=entry.id; break end
+        end
+        if not B.legend and B.legendCategory=="place" then
+            for _,place in ipairs(K.PlaceEntries()) do
+                if not place.unread then B.place=place.id; break end
+            end
         end
     end
     if B.dejiny and not K.History(B.history) then
@@ -1348,6 +1425,7 @@ function B.Open(open)
         B.legend,B.history=open.legend or B.legend,open.history or B.history
         B.holiday=open.holiday or B.holiday
         if open.legend then
+            B.place=nil
             B.legendCategory=K.LegendCategory(open.legend)
             f.search:SetText("")
         elseif B.legends and (open.available or open.notes) then

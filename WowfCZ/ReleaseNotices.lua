@@ -347,16 +347,40 @@ local function MarkNewsSeen()
     if not ValidVersion(seen) or seen < localVersion then WowfCZ_DB.releaseNewsSeen = localVersion end
 end
 
-local function ShowPending()
-    popupQueued = nil
-    if window and window:IsShown() then return end
+-- Nová instalace (průvodce ještě nikdy nedokončený a žádné novinky dosud neviděné): novinky k verzi, kterou si
+-- hráč právě nainstaloval, mu nic neřeknou. Jen se označí jako přečtené, další aktualizace už je ukáže.
+local function FreshInstall()
+    return WowfCZ_DB.onboardingVersion == nil and WowfCZ_DB.releaseNewsSeen == nil
+end
+
+-- Co čeká na ukázání: novinky této verze, nová verze od ostatních hráčů
+local function Pending()
+    if not localData then return false, false end
     local seen = WowfCZ_DB.releaseNewsSeen
-    local news = localData.news ~= "" and (not ValidVersion(seen) or seen < localVersion)
+    local news = localData.news ~= "" and not FreshInstall() and (not ValidVersion(seen) or seen < localVersion)
     local dismissed = WowfCZ_DB.releaseNoticeDismissed
     local update = latest and latest.version ~= shownUpdate
         and (not ValidVersion(dismissed) or latest.version > dismissed)
+    return news and true or false, update and true or false
+end
+
+-- Pro WowfCZ.StartupBusy (Onboarding.lua): okno je otevřené, nebo se po přihlášení chystá - Kronika počká
+function ns.ReleaseNoticeWaiting()
+    if window and window:IsShown() then return true end
+    if not popupQueued then return false end
+    local news, update = Pending()
+    return news or update
+end
+
+local function ShowPending()
+    popupQueued = nil
+    if window and window:IsShown() then return end
+    if localData and FreshInstall() then MarkNewsSeen() end
+    local news, update = Pending()
     if not news and not update then return end
-    if (InCombatLockdown and InCombatLockdown()) or (WowfCZWelcome and WowfCZWelcome:IsShown()) then
+    -- průvodce má přednost: novinky počkají, než se otevře a zavře (i na dotaz na /reload po uložení)
+    local guide = WowfCZOnboarding and WowfCZOnboarding.Waiting and WowfCZOnboarding.Waiting()
+    if (InCombatLockdown and InCombatLockdown()) or guide then
         popupQueued = true
         C_Timer.After(3, ShowPending)
         return

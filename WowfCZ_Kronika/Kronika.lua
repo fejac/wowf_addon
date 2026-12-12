@@ -37,6 +37,9 @@
 --     začátku termínu); QUIET_HOLIDAYS se neohlašují vůbec. Po přihlášení se k tomu kronika otevře na probíhajícím
 --     svátku, který postava v tomhle termínu ještě neotevřela (holidayRead, volba openHolidays). Termíny počítá
 --     Holidays.lua.
+-- Legendy → Místa: poznatky o místech a úvody podoblastí a dungeonů, které postava slyšela (K.PlaceEntries).
+-- Moduly jiných addonů: K.RegisterPanel (Book.lua) přidá dole v knize záložku, jejíž okno překryje stránky -
+--   takhle se do knihy vkládá Bestiář (WowfCZ_Bestiar/Standalone.lua).
 -- Deník je pro každou postavu zvlášť: WowfCZ_KronikaDB.chars[GUID postavy] (starší verze: "Realm-Jméno") =
 --   quests[questID] = { t = čas odevzdání, lvl = level postavy, z = lokace, new = nepřečteno } nebo { old = true }
 --     (splněno dřív, než byl addon nainstalovaný - doplní se z GetAllCompletedQuestIDs; hra tam vrací i questy
@@ -835,8 +838,47 @@ function K.Changed()
     if K.UpdateNpcOrb then K.UpdateNpcOrb() end
 end
 
+-- Po přihlášení mají přednost okna WowfCZ (průvodce nastavením, novinky): ohlášení kroniky (kartička,
+-- upozornění i hlas vypravěče) do té doby počkají a potom přijdou postupně, v pořadí, v jakém vznikla.
+local held, heldPoll, heldQuiet = {}, false, 0
+local HELD_QUIET = 2 -- s: po zavření oken chvíli počkat, ať se ohlášení nevyřítí hned za nimi
+
+local function StartupBusy()
+    local busy = WowfCZ and WowfCZ.StartupBusy
+    if type(busy) ~= "function" then return false end
+    local ok, result = pcall(busy)
+    return ok and result and true or false
+end
+
+local function ReleaseHeld()
+    heldPoll = false
+    if StartupBusy() then heldQuiet = 0
+    else heldQuiet = heldQuiet + 1 end
+    if heldQuiet < HELD_QUIET then
+        heldPoll = true
+        C_Timer.After(1, ReleaseHeld)
+        return
+    end
+    heldQuiet = 0
+    local due = held
+    held = {}
+    for _, entry in ipairs(due) do entry.fn(unpack(entry.args, 1, entry.n)) end
+end
+
+-- true = ohlášení se odložilo (fn s argumenty se zavolá, až okna WowfCZ zmizí)
+local function Held(fn, ...)
+    if #held == 0 and not StartupBusy() then return false end
+    held[#held + 1] = { fn = fn, args = { ... }, n = select("#", ...) }
+    if not heldPoll then
+        heldPoll, heldQuiet = true, 0
+        C_Timer.After(1, ReleaseHeld)
+    end
+    return true
+end
+
 -- Kartička + nahrávka vypravěče (clip může chybět - pak jen kartička)
 local function Narrate(card, clip)
+    if Held(Narrate, card, clip) then return end
     local speaking = K.CanRead(clip) and K.QueueClip(clip) or false
     card.clip = speaking and clip or nil
     if not speaking and K.Opt("popup") then
@@ -1207,6 +1249,33 @@ function K.HeardSubzones(zone)
     return out
 end
 
+-- Místa v deníku (Legendy → Místa): podoblasti a dungeony s úvodem, který postava slyšela (klíč ze subzoneIntros)
+function K.Place(id) return id and Data().subzoneIntros[id] or nil end
+function K.PlaceName(id)
+    local place = K.Place(id)
+    if not place then return "" end
+    return place[3] and place[3] ~= "" and place[3] or place[2] or ""
+end
+function K.PlaceHeard(id)
+    local place = K.Place(id)
+    return place and place[4] and place[4] ~= "" and Char().subzones[id] and true or false
+end
+function K.PlaceEntries()
+    local out, char = {}, Char()
+    for id, t in pairs(char.subzones) do
+        if K.PlaceHeard(id) then
+            local place = K.Place(id)
+            out[#out + 1] = { id = id, t = type(t) == "number" and t or 0, title = K.PlaceName(id), zone = place[1],
+                              dungeon = K.IsDungeonPlace(id), unread = char.unreadSubzones[id] and true or false }
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.t ~= b.t then return a.t > b.t end
+        return a.id < b.id
+    end)
+    return out
+end
+
 -- Automaticky číst jen podoblasti, bez náhradního úvodu celé lokace.
 function K.CheckZone()
     -- Demo discoveries are rebuilt in memory after every reload. They must not
@@ -1398,6 +1467,7 @@ end
 
 -- Ohlásit právě odemčenou legendu (chat, kartička nebo rovnou hlas vypravěče) a kapitolu Dějin, kterou odkryla
 local function AnnounceLegend(id)
+    if Held(AnnounceLegend, id) then return end
     local char, legend = Char(), K.Legend(id)
     for _, chapter in pairs(Data().history) do
         local mine, before = false, false
@@ -1688,7 +1758,9 @@ do
                 added = true
                 if K.Opt("legends") and not KnownElsewhere("legend", id) then
                     Say("nový předmět v kronice: |cffffd56e" .. K.LegendName(id) .. "|r (/kronika)")
-                    Alert.Legend(id, false, "Nový předmět v kronice")
+                    if not Held(Alert.Legend, id, false, "Nový předmět v kronice") then
+                        Alert.Legend(id, false, "Nový předmět v kronice")
+                    end
                 end
             end
         end

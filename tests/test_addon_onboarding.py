@@ -129,6 +129,38 @@ class OnboardingTests(unittest.TestCase):
             combat = false; Tick(); assert(WowfCZWelcome:IsShown())
         ''')
 
+    def test_other_startup_windows_wait_for_the_guide(self):
+        self.run_lua('''
+            function StaticPopup_Show(key) popup = key end
+            function StaticPopup_Visible(key) return popup == key end
+            ns.ReleaseNoticeWaiting = function() return news end
+            -- před otevřením (4 s po vstupu do světa) se s průvodcem počítá
+            assert(WowfCZOnboarding.Waiting() and WowfCZ.StartupBusy())
+            Event("PLAYER_ENTERING_WORLD"); timers[1]()
+            combat = true; Tick(); assert(not WowfCZWelcome and WowfCZOnboarding.Waiting())
+            combat = false; Tick(); assert(WowfCZWelcome:IsShown() and WowfCZ.StartupBusy())
+            -- po uložení čeká i na dotaz na /reload
+            Click("Pokračovat"); Click("Pokračovat"); Click("Uložit a vyrazit")
+            assert(not WowfCZWelcome:IsShown() and WowfCZOnboarding.Waiting())
+            popup = nil
+            assert(not WowfCZOnboarding.Waiting() and not WowfCZ.StartupBusy())
+            news = true; assert(WowfCZ.StartupBusy())
+        ''')
+
+    def test_deferred_or_completed_guide_does_not_hold_other_windows(self):
+        self.run_lua('''
+            Event("PLAYER_ENTERING_WORLD"); timers[1](); Tick()
+            Click("Později")
+            assert(not WowfCZOnboarding.Waiting() and not WowfCZ.StartupBusy())
+        ''')
+        self.setUp()
+        self.run_lua('''
+            WowfCZ_DB.onboardingVersion = 2
+            assert(not WowfCZOnboarding.Waiting())
+            Event("PLAYER_ENTERING_WORLD"); timers[1](); Tick()
+            assert(not WowfCZOnboarding.Waiting())
+        ''')
+
     def test_defer_does_not_save_or_reopen_on_zone_change(self):
         self.run_lua('''
             Event("PLAYER_ENTERING_WORLD"); timers[1](); Tick()

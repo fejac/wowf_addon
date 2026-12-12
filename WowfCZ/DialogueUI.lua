@@ -176,10 +176,23 @@ end
 -- Tlačítka (Přijmout, Odmítnout, Sbohem…): popisky nastavuje SetButtonText z DUIDialogOptionButtonMixin.
 -- Mixin se do tlačítka kopíruje při vytvoření a Přijmout / Odmítnout vznikají už při načtení DialogueUI,
 -- proto obalujeme i každé tlačítko, které si okno vyzvedne (Acquire…Button).
+-- Volby rozhovoru NPC: DialogueUI je kreslí přes SetGossip -> SetButtonText("1. text"), háček Core
+-- na herní GossipFrame je nevidí. Klávesu před textem necháme, přeložíme zbytek.
+local function GossipOptionCz(self, name)
+    if self.type ~= "gossip" or not (ns.OptionTranslation and ns.GossipOptionsCz and ns.GossipOptionsCz()) then
+        return nil
+    end
+    local key, text = name:match("^(%d+%. )(.+)$")
+    if not key then key, text = "", name end
+    local cz = ns.OptionTranslation(ns.GetNpcID(), text)
+    return cz and (key .. ns.ExpandVariables(cz)) or nil
+end
+
 local function ButtonSetText(orig)
     return function(self, name, ...)
         local fs = self.Name
-        local cz = Active() and ns.QuestUICz() and type(name) == "string" and ns.UI_CZ[name]
+        local cz = Active() and type(name) == "string"
+            and (ns.QuestUICz() and ns.UI_CZ[name] or GossipOptionCz(self, name))
         if fs and fs.GetFontObject then
             if cz then CzechFont(fs, 14) else RestoreFont(fs) end
         end
