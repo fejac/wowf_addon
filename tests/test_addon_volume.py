@@ -31,9 +31,14 @@ class AddonVolumeTests(unittest.TestCase):
             end
             function StopSound() end
             function CreateFrame()
-                local f = { RegisterEvent = function() end,
+                local f = { events = {}, RegisterEvent = function(self, e) self.events[e] = true end,
                     SetScript = function(self, _, fn) self.event = fn end }
                 frames[#frames+1] = f; return f
+            end
+            -- rámec přihlášení/odhlášení a změn hlasitosti ve Voice.lua (podle událostí, ne podle pořadí:
+            -- za ním jsou další rámce, např. pozastavení dabingu v boji)
+            function loginFrame()
+                for _, f in ipairs(frames) do if f.events.PLAYER_LOGIN then return f end end
             end
             DEFAULT_CHAT_FRAME = { AddMessage = function() end }
             C_Timer = { NewTimer = function(_, fn)
@@ -111,10 +116,10 @@ class AddonVolumeTests(unittest.TestCase):
             V.SetContentVolume('intro', .25); V.SetIntroVolume(true)
             near(cvars.Sound_DialogVolume, .2)
             V.SetIntroVolume(false); near(cvars.Sound_DialogVolume, .4)
-            frames[#frames].event(); near(cvars.Sound_DialogVolume, .8)
+            loginFrame().event(); near(cvars.Sound_DialogVolume, .8)
             WowfCZ_DB.voiceSayDuck = { cvar = 'Sound_DialogVolume', value = '0.8', set = '0.24' }
             cvars.Sound_DialogVolume = '0.24'
-            frames[#frames].event(); near(cvars.Sound_DialogVolume, .8)
+            loginFrame().event(); near(cvars.Sound_DialogVolume, .8)
         ''')
 
     def test_distance_ducks_npc_speech_gradually_but_not_quests(self):
@@ -233,7 +238,7 @@ class AddonVolumeTests(unittest.TestCase):
             V.SetContentVolume('quests',0)
             V.Enqueue('1-accept',true)
             local count=#samples
-            frames[#frames].event(nil,'PLAYER_LOGOUT')
+            loginFrame().event(nil,'PLAYER_LOGOUT')
             assert(#samples==count and not V.current and not V.npcSpeech)
             near(cvars.Sound_DialogVolume,.8)
             assert(not WowfCZ_DB.voiceSayDuck)
@@ -243,7 +248,7 @@ class AddonVolumeTests(unittest.TestCase):
         self.lua.execute('''
             WowfCZ_DB.voiceSayDuck={cvar='Sound_DialogVolume',value='0.8',set='0.0000'}
             cvars.Sound_DialogVolume='0'
-            frames[#frames].event(nil,'PLAYER_LOGIN')
+            loginFrame().event(nil,'PLAYER_LOGIN')
             near(cvars.Sound_DialogVolume,.8); assert(not WowfCZ_DB.voiceSayDuck)
             V.SetContentVolume('quests',.5); V.Play('1-accept')
             cvars.Sound_DialogVolume='0' -- deliberate change in the game's sound options
@@ -256,7 +261,7 @@ class AddonVolumeTests(unittest.TestCase):
             C_Timer.After = function(_, fn) after[#after+1] = fn end
             function cvarUpdate(value)
                 cvars.Sound_DialogVolume = value
-                frames[#frames].event(nil, 'CVAR_UPDATE', 'Sound_DialogVolume')
+                loginFrame().event(nil, 'CVAR_UPDATE', 'Sound_DialogVolume')
                 local pending = after; after = {}
                 for _, fn in ipairs(pending) do fn() end
             end
