@@ -459,7 +459,8 @@ local function OnUpdate(self, dt)
     end
 
     if P.hideAt then
-        if #Voice.queue > 0 or self:IsMouseOver() or (P.list and not P.mini) then
+        -- Seznam je uvnitř okna. Prázdná fronta sama o sobě zavření nebrání.
+        if #Voice.queue > 0 or self:IsMouseOver() then
             P.hideAt = GetTime() + AUTO_HIDE
             self:SetAlpha(1)
         elseif GetTime() > P.hideAt then
@@ -885,7 +886,8 @@ local function Open(pin, classicPreview)
     end
     if Voice.DialoguePlayer then Voice.DialoguePlayer.Hide() end
     if not f then Create() end
-    P.pinned = pin or P.pinned
+    -- Ruční připnutí platí jen po dobu otevření okna, ne po zavření náhledu.
+    P.pinned = pin or (f:IsShown() and P.pinned)
     P.hideAt = nil
     f:SetAlpha(1)
     f:Show()

@@ -73,6 +73,20 @@ class AddonCaptureTests(unittest.TestCase):
         for path in self.root.glob("*.lua"):
             compile_lua(path.read_text(encoding="utf-8"))
 
+    def test_bug_report_keeps_shared_farewells_separate_by_npc(self):
+        self.lua.execute('''
+            WowfCZ = {API={RegisterCallback=function(_,_,fn) reportNarration=fn end}}
+        ''')
+        self.load("BugReport.lua")
+        self.lua.execute('''
+            RunLoginHook("hlášení chyb")
+            for _,id in ipairs({123,456,123}) do
+                reportNarration(nil,{contentType="npc_greeting",clip="g1-1-bye1",stage="bye",npcId=id})
+            end
+            local m=WowfCZ_DB.bugMoments
+            assert(#m==2 and m[1].npc==123 and m[2].npc==456)
+        ''')
+
     def test_speaker_capture_keeps_models_of_both_spawns_with_same_npc_id(self):
         self.lua.execute('''
             npcGUID='Creature-0-1-2-3-68-1'; modelFile=119940

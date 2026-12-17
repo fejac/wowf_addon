@@ -214,6 +214,36 @@ class PlayerStyleTests(unittest.TestCase):
             assert(f:IsShown(), 'stays while the mouse is over the queue list')
         ''')
 
+    def test_finished_classic_quest_hides_with_empty_list_after_mouse_leaves(self):
+        self.lua.execute('''
+            assert(V.PlayQuestNow(1))
+            local f=WowfCZ_VoicePlayer
+            f.listBtn.scripts.OnClick()
+            Advance(2)
+            assert(not V.IsPlaying() and f.listEmpty:IsShown())
+            f.hovered=true
+            Advance(7); f.scripts.OnUpdate(f,1)
+            assert(f:IsShown())
+            f.hovered=false
+            Advance(5); f.scripts.OnUpdate(f,1)
+            assert(f:IsShown())
+            Advance(2); f.scripts.OnUpdate(f,1)
+            assert(not f:IsShown(), 'an open empty list must not pin the player')
+        ''')
+
+    def test_classic_preview_does_not_pin_next_quest_but_manual_open_does(self):
+        self.lua.execute('''
+            V.PreviewPlayerStyle('classic'); V.ClosePlayerPreview()
+            local f=WowfCZ_VoicePlayer
+            assert(V.PlayQuestNow(1) and f:IsShown())
+            Advance(9); f.scripts.OnUpdate(f,1)
+            assert(not f:IsShown(), 'preview pin expired with the preview')
+            V.TogglePlayer()
+            assert(V.PlayQuestNow(2))
+            Advance(9); f.scripts.OnUpdate(f,1)
+            assert(f:IsShown(), 'manually opened player stays pinned')
+        ''')
+
     def test_style_positions_are_independent_and_reset_only_selected_style(self):
         self.lua.execute('''
             WowfCZ_DB.voicePlayerPos={'CENTER','CENTER',10,20}

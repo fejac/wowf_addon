@@ -229,7 +229,7 @@ end
 local function NpcTranslation(shown)
     if not ns.NpcTextCz() then return nil end
     local npcID = ns.GetNpcID()
-    if not npcID then return nil end
+    if issecretvalue and issecretvalue(shown) then return nil end
     local name = UnitName("npc")
     if name and not (issecretvalue and issecretvalue(name)) then
         local prefix = name .. ": " -- DialogueUI umí před text přidat "Jméno: "

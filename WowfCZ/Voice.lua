@@ -389,8 +389,9 @@ function Voice.ClipFor(questID, event)
     return Voice.ClipForPart(questID, CLIP[event])
 end
 
--- Má quest nějakou nahrávku? Vrací první klip (přijetí > průběh > odevzdání).
-function Voice.FirstClip(questID)
+-- Bez určené části první klip (přijetí > průběh > odevzdání), jinak jen přesná shoda.
+function Voice.FirstClip(questID, requestedPart)
+    if requestedPart then return Voice.ClipForPart(questID, requestedPart) end
     for _, part in ipairs(PARTS) do
         local clip = Voice.ClipForPart(questID, part)
         if clip then return clip end
@@ -976,7 +977,7 @@ end
 
 -- guid: mluvčí pro ztišení podle vzdálenosti, když ho nejde určit z unit (hláška ve světě, rozloučení)
 -- explicit: text rozhovoru pustil hráč sám (Voice.ToggleDialog) - jen kvůli němu vypravěč kroniky ustoupí
-function Voice.PlayNpcSpeech(clip, unit, fromNpc, guid, explicit)
+function Voice.PlayNpcSpeech(clip, unit, fromNpc, guid, explicit, farewell)
     Voice.speechRefusal = nil
     local yields = explicit and Voice.MainBusy() and Voice.ChronicleYields()
     if not Voice.Enabled() then return Refuse("dabing vypnutý") end
@@ -1016,7 +1017,10 @@ function Voice.PlayNpcSpeech(clip, unit, fromNpc, guid, explicit)
     end
     speech.handle = handle
     DialogChanged()
-    info.npcId = NpcID(unit)
+    -- Po zavření okna již jednotka "npc" neexistuje. Pozdrav sdílí více NPC,
+    -- takže z názvu klipu nelze pro hlášení chyby určit, kdo se loučil.
+    info.npcId = farewell and farewell.id or NpcID(unit) or npcId
+    if farewell and farewell.name then info.who, info.title = farewell.name, farewell.name end
     Voice.DeferNarration()
     if Voice.NarrationStarted then Voice.NarrationStarted(info, "npc") end
     speech.timer = C_Timer.NewTimer((info.length or 0) + 0.3, function()
@@ -1215,9 +1219,10 @@ function Voice.Unqueue(clip, keepBook)
     end
 end
 
-function Voice.IsQuestClip(clip)
+function Voice.IsQuestClip(clip, questID, requestedPart)
     local id, part = Voice.Parse(clip)
-    return id ~= nil and (part == "accept" or part == "progress" or part == "complete")
+    return id ~= nil and (not questID or id == questID) and (not requestedPart or part == requestedPart)
+        and (part == "accept" or part == "progress" or part == "complete")
 end
 
 function Voice.IsChronicleClip(clip)
@@ -1435,8 +1440,8 @@ function Voice.PlayQuest(questID, part)
 end
 
 -- Ruční přidání z deníku zachová pořadí i právě přehrávaný quest.
-function Voice.QueueQuest(questID)
-    local clip = Voice.FirstClip(questID)
+function Voice.QueueQuest(questID, part)
+    local clip = Voice.FirstClip(questID, part)
     if not clip or not Voice.Enabled() then return false end
     QueueClip(clip)
     if Voice.ShowPlayer then Voice.ShowPlayer() end
@@ -1444,25 +1449,25 @@ function Voice.QueueQuest(questID)
 end
 
 -- Stav questu pro tlačítka dabingu (sledovač, deník): "playing" | "paused" | "queued" + pořadí | nil
-function Voice.QuestState(questID)
+function Voice.QuestState(questID, part)
     if not questID then return nil end
-    if Voice.IsQuestClip(Voice.current) and Voice.Parse(Voice.current) == questID then return "playing" end
+    if Voice.IsQuestClip(Voice.current, questID, part) then return "playing" end
     local paused = Voice.paused and Voice.pausedInfo and Voice.pausedInfo.clip
-    if Voice.IsQuestClip(paused) and Voice.Parse(paused) == questID then return "paused" end
+    if Voice.IsQuestClip(paused, questID, part) then return "paused" end
     for i, clip in ipairs(Voice.queue) do
-        if Voice.IsQuestClip(clip) and Voice.Parse(clip) == questID then return "queued", i end
+        if Voice.IsQuestClip(clip, questID, part) then return "queued", i end
     end
     return nil
 end
 
 -- Pustit quest hned (tlačítko u questu): přeruší, co hraje, zbytek fronty počká na něj.
 -- Pozastavený přehrávač by klip jen zařadil, proto se pauza zruší jako při výběru ze seznamu.
-function Voice.PlayQuestNow(questID)
-    local clip = Voice.FirstClip(questID)
+function Voice.PlayQuestNow(questID, part)
+    local clip = Voice.FirstClip(questID, part)
     if not clip or not Voice.Enabled() then return false end
     for _, queued in ipairs(Voice.queue) do
         -- už zařazená část téhož questu (průběh, odevzdání) má přednost před první nahrávkou
-        if Voice.IsQuestClip(queued) and Voice.Parse(queued) == questID then clip = queued; break end
+        if Voice.IsQuestClip(queued, questID, part) then clip = queued; break end
     end
     if Voice.paused then Voice.paused, Voice.pausedInfo = false, nil end
     if Voice.ShowPlayer then Voice.ShowPlayer() end
@@ -1471,8 +1476,8 @@ end
 
 -- Zastavit quest (tlačítko u questu, který mluví): jen tenhle, fronta pokračuje dál.
 -- Zařazený quest z fronty vyřadí.
-function Voice.StopQuest(questID)
-    local state = Voice.QuestState(questID)
+function Voice.StopQuest(questID, part)
+    local state = Voice.QuestState(questID, part)
     if state == "playing" then
         Voice.Next()
         return true
@@ -1483,7 +1488,7 @@ function Voice.StopQuest(questID)
     elseif state == "queued" then
         for i = #Voice.queue, 1, -1 do
             local clip = Voice.queue[i]
-            if Voice.IsQuestClip(clip) and Voice.Parse(clip) == questID then Voice.RemoveQueued(clip) end
+            if Voice.IsQuestClip(clip, questID, part) then Voice.RemoveQueued(clip) end
         end
         return true
     end
@@ -1858,7 +1863,7 @@ local CLICK_FRESH = 1.5     -- s; okno NPC otevřené do té doby patří ke kli
 local CLICK_SAME = 0.2      -- s; změna cíle i puštění tlačítka myši jsou jedno kliknutí
 local clicks = {}           -- GUID NPC -> { n = kliknutí v řadě, at = čas posledního, answered = už odpovědělo }
 local lastNumber = {}       -- "hlas-sada" .. část -> naposledy puštěná hláška (ať se neopakuje dvakrát po sobě)
-local visiting              -- { key, vendor, guid } NPC, se kterým hráč právě mluví (pro rozloučení)
+local visiting              -- NPC, se kterým hráč právě mluví (pro rozloučení)
 -- Obchodníci (GUID) poznaní v této herní relaci: { greet = už pozdravil, bye = už se rozloučil } (volba "Jen poprvé")
 local vendors = {}
 
@@ -1987,7 +1992,16 @@ local function PickGreetKey(id, unit)
         local fileID = NpcModelFileID(unit)
         if not fileID then return nil, true end
         model = data.models[fileID]
-        if model then sex = GreetingModelSex(data, fileID, model) or sex end
+        if model then
+            sex = GreetingModelSex(data, fileID, model) or sex
+            -- I dvě mužské podoby téhož NPC mohou mít různé sady (Fizzlefuse: goblin a troll).
+            -- Vlastní nahrávky dabéra (n<ID>-sada) a přiřazený hlas ve stejné sadě mají přednost.
+            local bodies = WowfCZ_VoiceBodies
+            if fixed and bodies and bodies.npcs[id] and bodies.models[fileID] and #model.voices > 0 then
+                local assignedSet = tonumber(fixed:match("^%d+%-(%d+)$"))
+                if assignedSet and assignedSet ~= model.set then fixed = nil end
+            end
+        end
     end
     if fixed and fixedSex and sex ~= 2 and sex ~= 3 then return nil, true end
     if fixed and (not fixedSex or (sex ~= 2 and sex ~= 3) or sex == fixedSex) then return fixed end
@@ -2056,7 +2070,9 @@ function Voice.Greet(part, attempt, silent, unit, request)
         return
     end
     if not unit then
-        visiting = { key = key, vendor = part == "vendor" or (visiting and visiting.key == key and visiting.vendor),
+        local name = UnitName and UnitName("npc")
+        if issecretvalue and issecretvalue(name) then name = nil end
+        visiting = { key = key, id = id, name = name, vendor = part == "vendor" or (visiting and visiting.key == key and visiting.vendor),
                      guid = Guid("npc") }
         Voice.ApplyGreetingMute("npc")
     end
@@ -2191,7 +2207,7 @@ local function Farewell()
         local clip
         if was.vendor then clip = GreetClip(was.key, "vendorbye", "bye") else clip = GreetClip(was.key, "bye") end
         if not clip then return end
-        if Voice.PlayNpcSpeech(clip, nil, nil, was.guid) and vendor then vendor.bye = true end
+        if Voice.PlayNpcSpeech(clip, nil, nil, was.guid, false, was) and vendor then vendor.bye = true end
     end)
 end
 

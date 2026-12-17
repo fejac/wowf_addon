@@ -40,6 +40,38 @@ class GossipFirstOpenTests(unittest.TestCase):
             function Close() coreFrame.scripts.OnEvent(nil,'GOSSIP_CLOSED') end
         ''')
 
+    def test_hidden_npc_requires_exact_dialogue_and_uses_matching_voice(self):
+        self.lua.execute('''
+            npcGUID=nil
+            english="You came just in time!  Caitlin must be worried sick."
+            WowfCZ_GreetingData[262681]={Gossip={
+                {en="You came just in time!$B$BCaitlin must be worried sick.", cz=czech, field="gossip"},
+                {cz="Starý pozdrav bez předlohy."}
+            }}
+            WowfCZVoice.OnNpcDialog=function(id,field) speaker=id; selected=field end
+            Open(); Advance(.1)
+            assert(gossipGreeting.text==czech and speaker==262681 and selected=="gossip")
+            Close(); english=english.." Different."; Open()
+            assert(not speaker and not selected)
+            Close(); npcGUID="Creature-0-1-2-3-123-1"
+            english="You came just in time!  Caitlin must be worried sick."; Open()
+            assert(speaker==123 and not selected)
+        ''')
+
+    def test_rackmore_object_only_translates_matching_page(self):
+        self.lua.execute('''
+            npcGUID="GameObject-0-1-2-3-177787-1"
+            english="I am Ulysses Rackmore, captain of the Gallant.  And this is the log of the last few days of my doomed ship."
+                .."\\n\\nWe were sailing to Feathermoon Stronghold with a shipment of supplies when naga stormed the sides of the Gallant.  "
+                .."We drove them back but we knew they'd return.  Fearing the loss of my most precious belongings, I steered the Gallant "
+                .."to an island off the coast of Desolace, one with old, night elf ruins.  And there I left my treasure chest."
+            Open(); Advance(.1)
+            assert(gossipGreeting.text:find("Jsem Ulysses Rackmore",1,true))
+            Close(); english="I am Ulysses Rackmore, captain of the Gallant."
+            gossipGreeting.text=english; Open(); Advance(.1)
+            assert(gossipGreeting.text==english)
+        ''')
+
     def test_first_success_overwritten_by_lazy_native_initialization_is_repaired(self):
         self.lua.execute('''
             Open(); Advance(.01)

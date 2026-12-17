@@ -1762,7 +1762,32 @@ local function FallbackPair(list)
     end
 end
 
+-- Deník se otevírá jako rozhovor s objektem, nikoli jako kniha v ItemTextFrame.
+ns.RackmoreLog = {
+    en = "I am Ulysses Rackmore, captain of the Gallant. And this is the log of the last few days of my doomed ship.$B$B"
+        .. "We were sailing to Feathermoon Stronghold with a shipment of supplies when naga stormed the sides of the Gallant. "
+        .. "We drove them back but we knew they'd return. Fearing the loss of my most precious belongings, I steered the Gallant "
+        .. "to an island off the coast of Desolace, one with old, night elf ruins. And there I left my treasure chest.",
+    cz = "Jsem Ulysses Rackmore, kapitán lodi Gallant. Tohle je zápis z posledních dnů mé lodi, jež byla odsouzena k záhubě.$B$B"
+        .. "Pluli jsme se zásobami do Feathermoon Stronghold, když se přes boky lodi Gallant začaly drát nagy. "
+        .. "Zahnali jsme je, ale věděli jsme, že se vrátí. Ze strachu, že přijdu o to nejcennější, co mám, jsem zamířil "
+        .. "s lodí Gallant k ostrovu u pobřeží Desolace, na němž stojí staré ruiny nočních elfů. Tam jsem nechal truhlu s pokladem.",
+}
+
 local function NpcTextPair(npcID, shown, firstScreen)
+    if issecretvalue and issecretvalue(shown) then return nil end
+    if not npcID then
+        if type(shown) ~= "string" or shown == "" then return nil end
+        local norm = NormText(shown)
+        if norm == NormText(ns.RackmoreLog.en) then return ns.RackmoreLog end
+        -- V instanci může chybět GUID. Použij jen přesnou shodu s dlouhou replikou
+        -- Ardina z vykopávek. Odhad ID pro přehrávání nepatří do sběru herních dat.
+        for _, item in ipairs(NpcTexts(GetGreetingTranslation(262681))) do
+            if item.en and item.en:find("Caitlin must be worried sick.", 1, true)
+                and norm == NormText(item.en) then return item, 262681 end
+        end
+        return nil
+    end
     local list = NpcTexts(GetGreetingTranslation(npcID))
     return MatchPair(list, shown) or (firstScreen and FallbackPair(list))
 end
@@ -1787,8 +1812,8 @@ end
 
 local function ReadNpcDialog(npcID, text, firstScreen, questGreeting)
     if not (WowfCZVoice and WowfCZVoice.OnNpcDialog) then return end
-    local item = NpcTextPair(npcID, text, firstScreen)
-    WowfCZVoice.OnNpcDialog(npcID, item and item.field, item and ExpandVariables(item.cz), NpcHasQuests(questGreeting))
+    local item, speaker = NpcTextPair(npcID, text, firstScreen)
+    WowfCZVoice.OnNpcDialog(npcID or speaker, item and item.field, item and ExpandVariables(item.cz), NpcHasQuests(questGreeting))
 end
 
 -- Volby ("Continue", "Train me." ...) se opakují u spousty NPC - když konkrétní NPC překlad nemá,

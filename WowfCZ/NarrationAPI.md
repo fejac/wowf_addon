@@ -2,6 +2,7 @@
 
 API slouží pro vlastní titulky, informační panely, historii poslechu a koordinaci
 zvuku ostatních addonů. Dokumentace níže popisuje implementované rozhraní verze 1.
+Volitelné rozšíření [WowfCZ.API.Quest](QuestAPI.md) poskytuje překlady, stav a ovládání dabingu questů.
 
 ## Obsah
 
@@ -54,7 +55,8 @@ Výjimky callbacků jsou zachyceny, každý příjemce dostává vlastní kopii 
 `state` je `queued`, `playing` nebo `ended`. Konec má `reason`: `completed`,
 `stopped`, `skipped`, `interrupted` (nahrazení nebo zavření obsahu) či `cancelled`
 (vyřazení z fronty před spuštěním). Neúspěšný pokus o spuštění nevysílá STARTED.
-Pozastavení hra nepodporuje, proto nejsou události PAUSED/RESUMED.
+Pro stav tlačítek včetně pauzy lze samostatně odebírat `WOWF_QUEST_STATE_CHANGED`.
+Tento callback má prázdnou datovou tabulku. Aktuální stav získáš přes `API.Quest.GetState(questID, part)`.
 Časy dokončení vycházejí z délky nahrávky a stávajících časovačů addonu;
 nepotvrzují, že hráč zvuk slyšel. Reload/pád hry nelze spolehlivě oznámit.
 
@@ -92,8 +94,7 @@ hrát současně s ní, proto API sleduje i souběžná přehrávání.
 - `GetActiveNarrations()` vrací kopie všech aktuálních přehrávání (pořadí není zaručeno).
 - `GetQueue()` vrací kopie čekajících položek v pořadí přehrání.
 
-Rozhraní nepřidává knihovny, ukládaná nastavení, ovládání přehrávání ani změny
-herních zvukových kanálů. Stávající `WowfCZVoice.Listen` zůstává interním rozhraním.
+Tyto dotazy nemění přehrávání ani nastavení zvuku. `WowfCZVoice.Listen` zůstává interním rozhraním.
 
 ## Reference funkcí a dat
 
@@ -405,7 +406,7 @@ Pro průběžný ukazatel výpočet opakuj ve vlastním omezeném `OnUpdate` neb
 | Příznak | Co zkontrolovat |
 | --- | --- |
 | `WowfCZ.API` je `nil` | WoWF.cz musí být zapnuté, podporovat toto API a načíst se před tvým modulem. Zkontroluj závislost v TOC. |
-| Registrace vrací `false` | Název jedné ze tří podporovaných událostí, vlastníka odlišného od `nil`, funkci callbacku a volání s tečkou. |
+| Registrace vrací `false` | Název podporované události, vlastníka odlišného od `nil`, funkci callbacku a volání s tečkou. |
 | Callback neběží | Používáš `RegisterCallback`, nikoliv `Frame:RegisterEvent`? Byl registrovaný včas? Nevzniká uvnitř zachycená chyba? |
 | Nevidím obsah, který již hraje | Události se nepřehrávají zpětně. Po registraci zavolej `GetActiveNarrations()`. |
 | `ENDED` přišlo bez mého `STARTED` | Může jít o zrušenou frontu nebo obsah spuštěný před registrací. Zkontroluj `reason` a `startedAt`. |

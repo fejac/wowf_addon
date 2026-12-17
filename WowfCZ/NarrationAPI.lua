@@ -1,4 +1,5 @@
--- Public, observational API. No libraries, saved variables or game event names required.
+-- Veřejné rozhraní vyprávění a questů pro ostatní addony.
+local _, ns = ...
 local V = WowfCZVoice
 local API = {}
 WowfCZ = WowfCZ or {}
@@ -15,7 +16,7 @@ local function Copy(data)
     return out
 end
 local events = { WOWF_NARRATION_QUEUED = true, WOWF_NARRATION_STARTED = true,
-    WOWF_NARRATION_ENDED = true }
+    WOWF_NARRATION_ENDED = true, WOWF_QUEST_STATE_CHANGED = true }
 function API.RegisterCallback(owner, event, fn)
     if owner == nil or not events[event] or type(fn) ~= "function" then return false end
     callbacks[event] = callbacks[event] or {}
@@ -134,4 +135,83 @@ V.Listen(function()
         end
     end
     for _, d in ipairs(added) do Emit("WOWF_NARRATION_QUEUED", d) end
+    if callbacks.WOWF_QUEST_STATE_CHANGED then Emit("WOWF_QUEST_STATE_CHANGED") end
 end)
+
+-- Volitelné rozšíření verze 1. Core a QuestObjectives se načítají až po tomto souboru.
+local Quest = { version = 1 }
+API.Quest = Quest
+
+local function Ready()
+    return type(WowfCZ_DB) == "table" and (not IsLoggedIn or IsLoggedIn())
+end
+local function ValidID(id)
+    return not (issecretvalue and issecretvalue(id)) and type(id) == "number"
+        and id > 0 and id <= 2147483647 and id == math.floor(id)
+end
+local function CanTranslate(id)
+    return Ready() and ValidID(id) and ns and ns.IsEnabled and ns.IsEnabled() and WowfCZ_QuestData
+end
+
+function Quest.GetTitle(id)
+    if not CanTranslate(id) then return nil end
+    local data = ns.GetTranslation(id)
+    return data and ns.QuestTitle(data) or nil
+end
+
+-- Vracíme jen přeložená pole. Originály a rozhodnutí, kdy odhalit závěr, zůstávají volajícímu.
+local function Text(value)
+    if value and value ~= "" then return ns.ExpandVariables(value) end
+end
+function Quest.GetText(id)
+    if not CanTranslate(id) then return nil end
+    local data = ns.GetTranslation(id)
+    if not data then return nil end
+    local result = { title = ns.QuestTitle(data) }
+    if ns.QuestTextCz() then
+        result.description = Text(data.Description)
+        result.objective = Text(data.Objective)
+        result.progress = Text(data.Progress)
+        result.completion = Text(data.Reward)
+    end
+    if next(result) then return result end
+    return nil
+end
+
+function Quest.GetObjective(id, original)
+    if not CanTranslate(id) or not ns.QuestObjectiveText or not ns.ObjectivesCz()
+        or (issecretvalue and issecretvalue(original)) or type(original) ~= "string" or original == "" then
+        return nil
+    end
+    local index = C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id)
+    return ns.QuestObjectiveText(id, original, ValidID(index) and index or nil) or nil
+end
+
+function Quest.GetFontPath()
+    return Ready() and ns and ns.UiFontPath and ns.UiFontPath() or nil
+end
+
+-- Dabing má vlastní vypínač. Jen vynechaná část dovoluje výběr napříč celým questem.
+local function ValidRequest(id, part)
+    return Ready() and ValidID(id) and not (issecretvalue and issecretvalue(part))
+        and (part == nil or part == "accept" or part == "progress" or part == "complete")
+end
+function Quest.IsVoiceEnabled()
+    return Ready() and V.Enabled() or false
+end
+function Quest.HasRecording(id, part)
+    return ValidRequest(id, part) and V.FirstClip(id, part) ~= nil
+end
+function Quest.GetState(id, part)
+    if not ValidRequest(id, part) then return nil end
+    return V.QuestState(id, part)
+end
+function Quest.PlayNow(id, part)
+    return ValidRequest(id, part) and V.Enabled() and V.PlayQuestNow(id, part) or false
+end
+function Quest.Queue(id, part)
+    return ValidRequest(id, part) and V.Enabled() and V.QueueQuest(id, part) or false
+end
+function Quest.Stop(id, part)
+    return ValidRequest(id, part) and V.StopQuest(id, part) or false
+end

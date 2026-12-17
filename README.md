@@ -14,7 +14,8 @@ vydání. Soubory v `Data/` jsou jen malá ukázková data, aby šel addon nač�
 | [`WowfCZ_Bestiar/`](WowfCZ_Bestiar) | Bestiář tvorů (`/bestiar`) |
 | [`tests/`](tests) | testy chování addonů v Lua 5.1 (Python + [lupa](https://pypi.org/project/lupa/)) |
 
-Rozhraní pro jiné addony (titulky, panely, koordinace zvuku): [WowfCZ/NarrationAPI.md](WowfCZ/NarrationAPI.md).
+Pro autory jiných addonů jsou k dispozici [překlady a dabing questů (English)](WowfCZ/QuestAPI.md)
+a [události vyprávění pro titulky, panely a koordinaci zvuku](WowfCZ/NarrationAPI.md).
 
 ## Jak přispět
 

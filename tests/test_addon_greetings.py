@@ -59,11 +59,25 @@ class AddonGreetingTests(unittest.TestCase):
             V = WowfCZVoice
             V.IsPlaying = function() return false end
             V.Play = function(clip) played[#played+1] = clip; return true end
+            PlayNpcSpeech = V.PlayNpcSpeech
             V.PlayNpcSpeech = V.Play
             function Close()
                 units.npc = nil; Fire('GOSSIP_CLOSED'); Flush()
             end
         ''')
+
+    def test_farewell_reports_the_speaker_after_the_npc_unit_disappears(self):
+        self.lua.execute("""
+            function UnitName(unit) if units[unit] then return "Kaya" end end
+            function PlaySoundFile() return true, 1 end
+            C_Timer.NewTimer = function() return {Cancel=function() end} end
+            V.NarrationStarted = function(info) last=info end
+            V.Greet('greet')
+            V.PlayNpcSpeech = PlayNpcSpeech
+            Close()
+            assert(last and last.part == 'bye' and last.npcId == 123)
+            assert(last.who == 'Kaya' and last.title == 'Kaya')
+        """)
 
     def test_player_gender_variant_wins_over_shared_clip(self):
         # hláška s $P má klipy m-/f- podle pohlaví hráče; ostatní hlášky zůstávají bez předpony
@@ -76,6 +90,36 @@ class AddonGreetingTests(unittest.TestCase):
             Close()
             assert(played[2] == 'g1-1-bye1', tostring(played[2]))
         """)
+
+    def test_vendor_with_multiple_bodies_uses_matching_set_even_for_same_sex(self):
+        # #390: Fizzlefuse bývá goblin i troll. Oba modely jsou mužské.
+        self.lua.execute('''
+            local data = WowfCZ_GreetData
+            data.npc[248200], data.npcSex[248200] = '52-9', 2
+            data.models[122560] = { set = 8, voices = {35} }
+            data.modelSex = { [122560] = 2 }
+            WowfCZ_VoiceBodies = { npcs = { [248200] = true }, models = { [122560] = 'troll-male' } }
+            for _, key in ipairs({'52-9', '35-8', 'n248200-9'}) do
+                data.sets[key] = { vendor = {1}, bye = {1} }
+                WowfCZ_VoiceData['g'..key..'-vendor1'] = {1, '', 'test/'}
+                WowfCZ_VoiceData['g'..key..'-bye1'] = {1, '', 'test/'}
+            end
+            local function Visit(spawn)
+                units.npc = { guid = 'Creature-0-0-0-0-248200-'..spawn, sex = 2, model = 122560 }
+                V.Greet('vendor'); Close()
+            end
+            Visit(1)
+            assert(played[1]=='g35-8-vendor1' and played[2]=='g35-8-bye1', tostring(played[1]))
+            data.npc[248200] = 'n248200-9'
+            Visit(2)
+            assert(played[3]=='gn248200-9-vendor1', 'keep custom recordings')
+            data.npc[248200], data.models[122560].set = '52-9', 9
+            Visit(3)
+            assert(played[5]=='g52-9-vendor1', 'keep the assigned voice in the same set')
+            data.models[122560].set, WowfCZ_VoiceBodies = 8, nil
+            Visit(4)
+            assert(played[7]=='g52-9-vendor1', 'keep the assigned voice without body variants')
+        ''')
 
     def test_unknown_sex_waits_before_using_fixed_voice(self):
         self.lua.execute('''

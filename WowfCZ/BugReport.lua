@@ -138,7 +138,12 @@ end
 -- Stejný moment (tentýž quest a část, tatáž nahrávka, týž rozhovor) se nepřidá znovu, jen přesune nahoru.
 local function Key(m)
     if m.quest and m.stage then return "q" .. m.quest .. "-" .. m.stage end
-    if m.clip then return "c" .. ((Voice and Voice.BaseClip and Voice.BaseClip(m.clip)) or m.clip) end
+    if m.clip then
+        local clip = (Voice and Voice.BaseClip and Voice.BaseClip(m.clip)) or m.clip
+        -- Stejný pozdrav může zaznít od různých NPC, i když se liší jejich rozhovory.
+        if m.type == "npc_greeting" then return "g" .. tostring(m.npc) .. ":" .. clip end
+        return "c" .. clip
+    end
     return m.type .. ":" .. tostring(m.npc) .. ":" .. tostring(m.en or m.text)
 end
 
@@ -218,9 +223,9 @@ end
 local function OnGossip()
     local gossip = ns.Gossip
     local en = gossip and gossip.text or (ns.GossipText and ns.GossipText())
-    if not en or en == "" then return end
+    if not en or (issecretvalue and issecretvalue(en)) or en == "" then return end
     local npc = gossip and gossip.npcID or NpcID("npc")
-    local cz = ns.NpcTextTranslation and npc and ns.NpcTextTranslation(npc, en, gossip and gossip.first)
+    local cz = ns.NpcTextTranslation and ns.NpcTextTranslation(npc, en, gossip and gossip.first)
     Remember({ type = "gossip", npc = npc, who = Text(UnitName and UnitName("npc"), 200),
                title = Text(UnitName and UnitName("npc"), 200), text = Text(cz), en = Text(en) })
 end
